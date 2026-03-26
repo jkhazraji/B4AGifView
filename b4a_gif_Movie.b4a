@@ -1,0 +1,384 @@
+﻿Build1=Default,com.prosoft.gifView
+File1=boy.gif
+File2=boy_2.gif
+File3=boy_3.gif
+File4=gif_heart.gif
+File5=Layout.bal
+File6=mario.gif
+File7=walking.gif
+FileGroup1=Default Group
+FileGroup2=Default Group
+FileGroup3=Default Group
+FileGroup4=Default Group
+FileGroup5=Default Group
+FileGroup6=Default Group
+FileGroup7=Default Group
+Group=Default Group
+Library1=core
+Library2=xui
+Library3=javaobject
+ManifestCode='This code will be applied to the manifest file during compilation.~\n~'You do not need to modify it in most cases.~\n~'See this link for for more information: https://www.b4x.com/forum/showthread.php?p=78136~\n~AddManifestText(~\n~<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35"/>~\n~<supports-screens android:largeScreens="true" ~\n~    android:normalScreens="true" ~\n~    android:smallScreens="true" ~\n~    android:anyDensity="true"/>)~\n~SetApplicationAttribute(android:icon, "@drawable/icon")~\n~SetApplicationAttribute(android:label, "$LABEL$")~\n~CreateResourceFromFile(Macro, Themes.LightTheme)~\n~SetApplicationAttribute(android:largeHeap, "true")~\n~'AddApplicationText(~\n~'<activity android:name="com.your.package.YourActivity"~\n~'    android:hardwareAccelerated="false">~\n~'</activity>)~\n~'SetActivityAttribute(Main, android:hardwareAccelerated, false)~\n~'End of default text.~\n~
+Module1=MovieGifView
+Module2=Starter
+NumberOfFiles=7
+NumberOfLibraries=3
+NumberOfModules=2
+Version=13.4
+@EndOfDesignText@
+#Region  Project Attributes 
+	#ApplicationLabel: Gif View
+	#VersionCode: 1
+	#VersionName: 
+	'SupportedOrientations possible values: unspecified, landscape or portrait.
+	#SupportedOrientations: unspecified
+	#CanInstallToExternalStorage: False
+#End Region
+
+#Region  Activity Attributes 
+	#FullScreen: False
+	#IncludeTitle: True
+#End Region
+#Region source
+'based on : https://github.com/sbakhtiarov/gif-movie-view
+#End Region
+Sub Process_Globals
+	'These global variables will be declared once when the application starts.
+	'These variables can be accessed from all modules.
+	Private xui As XUI
+	Private gifView As JavaObject
+'	Private gifMovie As JavaObject
+'	Private gifPaused As Boolean = False
+	Private gifTimer As Timer
+'	Private WasPlayingBeforeSeek As Boolean = False
+
+End Sub
+
+Sub Globals
+	'These global variables will be redeclared each time the activity is created.
+	Private Panel1 As Panel
+	Private GifView1 As MovieGifView
+	Private ImageView1 As ImageView
+	Private SeekBar1 As SeekBar
+End Sub
+
+Sub Activity_Create(FirstTime As Boolean)
+	Activity.LoadLayout("Layout")
+	gifTimer.Initialize("giftmr",20)
+	gifTimer.Enabled= True
+''''	' Create the view and add it to a panel
+	Panel1= xui.CreatePanel("")
+	Activity.AddView(Panel1, 0, 0, 100%x, 100%y)
+''''	Dim jo As JavaObject = Me
+''''	jo.InitializeContext
+''''	gifView = jo.RunMethod("_createGifView", Array(Panel1))
+''''   
+''''	' Load a GIF from assets
+	''''	LoadGifFromAssets("gif_heart.gif")
+	'Initialize the GifView
+	GifView1.Initialize(Panel1)
+    Panel1.As(B4XView).SetColorAndBorder(Colors.Transparent,0dip, Colors.Transparent, 0dip)
+	'Load and play the GIF
+	GifView1.LoadFromAssets("boy.gif")
+	
+	 
+	' Set SeekBar max to duration (in milliseconds)
+	Dim duration As Int = GifView1.GetDuration
+	If duration > 0 Then
+		SeekBar1.Max = duration
+	Else
+		SeekBar1.Max = 1000 ' Default if duration is 0
+	End If
+	'ShowGifWithWebView
+End Sub
+Sub IsSeekBarPressed(Sb As SeekBar) As Boolean
+	Dim jo As JavaObject = Sb
+	Return jo.RunMethod("isPressed", Null)
+End Sub
+Sub giftmr_Tick
+	If GifView1.IsPlaying Then
+		Dim currentTime As Int = GifView1.GetCurrentTime
+		' Use our new function to check if seekbar is pressed
+		If Not(IsSeekBarPressed(SeekBar1)) Then
+			SeekBar1.Value = currentTime
+			Log(GifView1.CurrentFrame)
+		End If
+	End If
+	
+End Sub
+
+Sub SeekBar1_ValueChanged (Value As Int, UserChanged As Boolean)
+	If UserChanged Then
+		' Value is now in milliseconds, so use it directly!
+		GifView1.SeekTo(Value)
+		'GifView1.SetMovieStartTime(Value)
+		Log( Floor((SeekBar1.Value / GifView1.GetDuration)* GifView1.GetFrameCount ))
+	End If
+End Sub
+
+Sub LoadGifFromAssets(FileName As String)
+	Dim inputStream As InputStream = File.OpenInput(File.DirAssets, FileName)
+	gifView.RunMethod("_loadGif", Array(gifView, inputStream))
+End Sub
+Sub ShowGifWithWebView
+	Dim wv As WebView
+	wv.Initialize("wv")
+	Activity.AddView(wv, 0, 0, -1, -1)
+	
+	wv.AllowFileAccess=True
+	wv.LoadUrl(xui.FileUri(File.DirAssets, "gif_heart.gif"))
+End Sub
+Sub Activity_Pause (UserClosed As Boolean)
+''	gifView.RunMethod("_pauseGif", Array(gifView))
+''	gifPaused = True
+End Sub
+
+Sub Button1_Click
+	'GifView1.Pause
+''	If gifPaused = False Then
+''		gifView.RunMethod("_pauseGif", Array(gifView))
+''		gifPaused = True
+''	Else
+	''		gifView.RunMethod("_resumeGif", Array(gifView))
+	''		gifPaused = False
+	''	End If
+	Log($" Duration: ${GifView1.GetDuration}"$)
+	Log($" Current Time: ${GifView1.GetCurrentTime}"$)
+	Log($" Height: ${GifView1.GetHeight)}"$
+	Log($" Wdith: ${GifView1.GetWidth)}"$
+'	GifView1.DrawFrameAtPercentage(0.75)
+	Log(GifView1.GetFrameCount)
+	' Display frames 2 to 20 in ImageView1 with 100ms between frames
+	GifView1.DisplayFrameRange(10, 50, ImageView1, 20)
+'	Dim bmp As Bitmap= GifView1.GetCurrentFrameAsBitmap
+'	ImageView1.Bitmap = bmp
+End Sub
+   
+#If JAVA
+
+import android.graphics.Movie;
+import android.graphics.Canvas;
+import android.view.View;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+
+public class GifMovieView extends View {
+    public Movie movie;
+    public long movieStart;
+    public boolean isPlaying = true;
+    private int seekTime = -1; // -1 means no seeking
+    
+	public GifMovieView(android.content.Context context) {
+        super(context);
+		//Don't turn off hardware acceleration for the whole application. That's crippling. Just turn it off for the view:
+		//https://stackoverflow.com/questions/14482415/show-gif-with-android-graphics-movie
+		setLayerType(View.LAYER_TYPE_SOFTWARE, null); // disable hardware acceleration. Without this, it does not work
+    }
+    
+    public void _loadGif(InputStream is) {
+        try {
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            int nRead;
+            byte[] data = new byte[16384];
+            while ((nRead = is.read(data, 0, data.length)) != -1) {
+                buffer.write(data, 0, nRead);
+            }
+            buffer.flush();
+            movie = Movie.decodeByteArray(buffer.toByteArray(), 0, buffer.size());
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                is.close();
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+        invalidate();
+    }
+    
+    public void _pause() {
+        isPlaying = false;
+		seekTime = -1;
+    }
+    
+    public void _play() {
+        isPlaying = true;
+        movieStart = android.os.SystemClock.uptimeMillis(); //0;
+		seekTime = -1;
+        invalidate();
+    }
+	public void _setMovieStartTime(long startTime) {
+    movieStart = startTime;
+    seekTime = -1; // Reset seek time
+	}
+   ///////////////////////onDraw ///////////////////////////////
+   
+   @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        
+        if (movie == null) return;
+        
+        int relTime;
+        
+        if (seekTime >= 0) {
+            // Manual seek mode - use the seekTime directly
+            relTime = seekTime;
+        } else if (isPlaying) {
+            // Normal playback mode
+            long now = android.os.SystemClock.uptimeMillis();
+            if (movieStart == 0) {
+                movieStart = now;
+            }
+            
+            int dur = movie.duration();
+            if (dur == 0) dur = 1000;
+            
+            relTime = (int)((now - movieStart) % dur);
+        } else {
+            // Paused mode - don't change the frame, just redraw current
+            relTime = movie.duration() > 0 ? (int)((android.os.SystemClock.uptimeMillis() - movieStart) % movie.duration()) : 0;
+        }
+        
+        // Set the movie time and draw
+        movie.setTime(relTime);
+        
+        float scale = Math.min((float)getWidth()/movie.width(), 
+                            (float)getHeight()/movie.height());
+        canvas.scale(scale, scale);
+        movie.draw(canvas, 0, 0);
+        
+        // Continue animation if playing and not seeking
+        if (isPlaying && seekTime < 0) {
+            postInvalidateDelayed(16);
+        }
+    }
+
+   ////////////////////////////////////////////////////////////
+    /*@Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        
+        if (movie == null || !isPlaying) return;
+        
+        long now = android.os.SystemClock.uptimeMillis();
+        if (movieStart == 0) {
+            movieStart = now;
+        }
+        
+        int dur = movie.duration();
+        if (dur == 0) dur = 1000;
+        
+        int relTime = (int)((now - movieStart) % dur);
+        movie.setTime(relTime);
+        
+        float scale = Math.min((float)getWidth()/movie.width(), 
+                            (float)getHeight()/movie.height());
+        canvas.scale(scale, scale);
+        movie.draw(canvas, 0, 0);
+        
+        if (isPlaying) {
+            postInvalidateDelayed(16);
+        }
+    }*/
+	public android.graphics.Bitmap _getFirstFrame() {
+    if (movie == null) return null;
+    
+    android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(
+        movie.width(), movie.height(), android.graphics.Bitmap.Config.ARGB_8888);
+    android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
+    movie.draw(canvas, 0, 0);
+    return bitmap;
+}
+	public android.graphics.Bitmap _getCurrentFrame() {
+	    if (movie == null) return null;
+	    
+	    // Calculate the current relative time like in onDraw
+	    long now = android.os.SystemClock.uptimeMillis();
+	    int relTime = 0;
+	    
+	    if (isPlaying && movieStart != 0) {
+	        int dur = movie.duration();
+	        if (dur == 0) dur = 1000;
+	        relTime = (int)((now - movieStart) % dur);
+	    }
+	    
+	    android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(
+	        movie.width(), movie.height(), android.graphics.Bitmap.Config.ARGB_8888);
+	    android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
+	    
+	    movie.setTime(relTime);
+	    movie.draw(canvas, 0, 0);
+	    
+	    return bitmap;
+	}
+	public int[] _getAllFrameTimes() {
+    if (movie == null) return new int[0];
+    
+    int duration = movie.duration();
+    if (duration == 0) duration = 1000;
+    
+    // For simplicity, we'll assume equal frame timing
+    // In a real implementation, you'd parse the GIF frame delays
+    int frameCount = duration / 40; // Assume ~25fps (40ms per frame)
+    int[] frameTimes = new int[frameCount];
+    
+    for (int i = 0; i < frameCount; i++) {
+        frameTimes[i] = (i * duration) / frameCount;
+    }
+    
+    return frameTimes;
+	}
+
+	public int _getFrameCount() {
+	    if (movie == null) return 0;
+	    int duration = movie.duration();
+	    if (duration == 0) duration = 1000;
+	    return duration / 40; // Estimate frame count
+	}
+	public void _seekTo(int relTime) {
+    if (movie != null) {
+        // Store the seek time and force a redraw
+        movie.setTime(relTime);
+        /*isPlaying = false; // Pause playback when seeking
+        invalidate(); // Force redraw with the new time*/
+		seekTime = relTime;
+        isPlaying = false; // Pause when seeking
+        invalidate();
+	    }
+	}
+
+	// Also update the _getCurrentFrame method to handle seeking
+	public android.graphics.Bitmap _getFrameAtTime(int relTime) {
+	    if (movie == null) return null;
+	    
+	    movie.setTime(relTime);
+	    
+	    android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(
+	        movie.width(), movie.height(), android.graphics.Bitmap.Config.ARGB_8888);
+	    android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
+	    movie.draw(canvas, 0, 0);
+	    
+	    return bitmap;
+	}
+}
+
+public Object _createGifView(Object parent) {
+    android.view.ViewGroup vg = (android.view.ViewGroup)parent;
+    GifMovieView gv = new GifMovieView(vg.getContext());
+    android.view.ViewGroup.LayoutParams lp = new android.view.ViewGroup.LayoutParams(
+        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+        android.view.ViewGroup.LayoutParams.MATCH_PARENT);
+    vg.addView(gv, lp);
+    return gv;
+}
+
+#End If
+
+Sub Activity_Resume
+	GifView1.Play()
+'''	gifView.RunMethod("_resumeGif", Array(gifView))
+End Sub
+
+
